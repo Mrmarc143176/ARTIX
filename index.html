@@ -28,7 +28,7 @@ button.on{background:#ffb454}
 <button id="send">Send</button>
 </footer>
 <script>
-const MODEL = "gemini-3.7-flash";
+const MODELS = ["gemini-3.7-flash", "gemini-3.6-flash"];
 const SYSTEM = "You are Artix, a smart, professional voice assistant. Answer briefly in plain text, no markdown. If unsure, say so.";
 const $ = id => document.getElementById(id);
 let history = [], busy = false;
@@ -73,15 +73,19 @@ async function ask(q) {
   show(q, "me");
   const turn = { role: "user", parts: [{ text: q }] };
   try {
-    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [...history, turn]
-      })
-    });
-    const data = await res.json();
+        let res, data;
+    for (const model of MODELS) {
+      res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents: [...history, turn]
+        })
+      });
+      data = await res.json();
+      if (res.status !== 429 && res.status !== 503) break;
+    }
     if (!res.ok) throw new Error(data.error?.message || "HTTP " + res.status);
     const answer = (data.candidates?.[0]?.content?.parts || [])
       .filter(p => !p.thought).map(p => p.text || "").join("").trim();
