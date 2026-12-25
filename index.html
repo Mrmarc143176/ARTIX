@@ -107,16 +107,20 @@ $("text").onkeydown = e => { if (e.key === "Enter") ask($("text").value); };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
 $("mic").onclick = () => {
-  if (!SR) return show("Voice input not supported. Use Chrome.");
+  if (!SR) return show("Voice input not supported.");
   if (rec) return rec.stop();
-  if (window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel();
   rec = new SR();
   rec.lang = "en-US";
+  rec.onstart = () => show("1 mic started");
+  rec.onaudiostart = () => show("2 audio received");
+  rec.onspeechstart = () => show("3 speech heard");
   rec.onresult = e => ask(e.results[0][0].transcript);
+  rec.onnomatch = () => show("Speech not understood");
   rec.onerror = e => show("Mic error: " + e.error);
-  rec.onend = () => { rec = null; $("mic").classList.remove("on"); };
+  rec.onend = () => { show("Mic ended"); rec = null; $("mic").classList.remove("on"); };
   $("mic").classList.add("on");
-  rec.start();
+  try { rec.start(); show("0 starting"); }
+  catch (e) { show("Start failed: " + e.message); rec = null; }
 };
 </script>
 </body>
